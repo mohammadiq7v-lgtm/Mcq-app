@@ -261,7 +261,10 @@
       <div class="quiz-card">
         <div class="q-top">
           <span style="font-weight:700;color:var(--gold)">محرر JSON (decks / models + stp)</span>
-          <button class="hint-btn" id="btnAutoHints">المصحح: توليد Hint تلقائي</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="hint-btn" id="btnAutoHints">المصحح: توليد Hint تلقائي</button>
+            <button class="hint-btn" id="btnLockManager">قفل PIN</button>
+          </div>
         </div>
         <textarea id="jsonArea"></textarea>
       </div>
@@ -279,7 +282,9 @@
   </div>
 
   <script>
-    const MASTERY_KEY = "ashur_cn_external_mastery_v7";
+    const MASTERY_KEY = "ashur_cn_external_mastery_v8";
+    const MANAGER_PIN = "200600";
+    let managerUnlocked = false;
 
     function loadMastery() {
       try {
@@ -750,6 +755,23 @@
       `;
     }
 
+    function openManagerWithPin() {
+      if (!managerUnlocked) {
+        const entered = prompt("أدخل رمز PIN لفتح إدارة الأسئلة:");
+        if (entered === null) return;
+        if (entered.trim() !== MANAGER_PIN) {
+          alert("رمز PIN غير صحيح");
+          return;
+        }
+        managerUnlocked = true;
+      }
+      document.getElementById("jsonArea").value = JSON.stringify(QUIZ_DATA, null, 2);
+      document.getElementById("lobbyView").classList.add("hidden");
+      document.getElementById("quizView").classList.add("hidden");
+      document.getElementById("bottomBar").classList.add("hidden");
+      document.getElementById("managerView").classList.remove("hidden");
+    }
+
     document.getElementById("btnSelectAll").onclick = () => {
       QUIZ_DATA.decks.forEach(d => selectedDeckIds.add(d.id));
       renderDecks();
@@ -779,12 +801,14 @@
       this.textContent = document.body.classList.contains("light") ? "Dark Mode" : "Light Mode";
     };
 
-    document.getElementById("btnManager").onclick = () => {
-      document.getElementById("jsonArea").value = JSON.stringify(QUIZ_DATA, null, 2);
-      document.getElementById("lobbyView").classList.add("hidden");
-      document.getElementById("quizView").classList.add("hidden");
-      document.getElementById("bottomBar").classList.add("hidden");
-      document.getElementById("managerView").classList.remove("hidden");
+    document.getElementById("btnManager").onclick = openManagerWithPin;
+
+    document.getElementById("btnLockManager").onclick = () => {
+      managerUnlocked = false;
+      document.getElementById("jsonArea").value = "";
+      document.getElementById("managerView").classList.add("hidden");
+      document.getElementById("lobbyView").classList.remove("hidden");
+      document.getElementById("bottomBar").classList.remove("hidden");
     };
 
     document.getElementById("btnCloseManager").onclick = () => {
@@ -794,6 +818,7 @@
     };
 
     document.getElementById("btnAutoHints").onclick = () => {
+      if (!managerUnlocked) return;
       try {
         const parsed = JSON.parse(document.getElementById("jsonArea").value);
         (parsed.decks || []).forEach(deck => {
@@ -808,6 +833,7 @@
     };
 
     document.getElementById("btnSaveJson").onclick = () => {
+      if (!managerUnlocked) return;
       try {
         const parsed = JSON.parse(document.getElementById("jsonArea").value);
         if (!Array.isArray(parsed.decks)) throw new Error("يجب أن يحتوي JSON على decks");
